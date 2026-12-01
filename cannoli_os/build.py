@@ -37,12 +37,11 @@ def main() -> None:
         "qemu-arm/qemu-arm-static on PATH, then /usr/bin/qemu-arm-static — sudo's "
         "secure_path hides a user-local binary)",
     )
-    parser.add_argument("--serial", required=True)
     args = parser.parse_args()
     args.output.mkdir(exist_ok=False, parents=True)
     for name, checksum in STOCK.items():
         verified(args.images / name, checksum)
-    import_recovery(args.recovery, args.serial, args.output)
+    import_recovery(args.recovery, args.output)
     loaders(args.images, args.output)
     shutil.copyfile(args.images / "boot.img", args.output / "boot_a.img")
     compiler = args.ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
@@ -72,7 +71,6 @@ def main() -> None:
         "format": 1,
         "images": {},
         "product": "cannoli",
-        "serial": args.serial,
     }
     for path in sorted(args.output.glob("*.img")):
         manifest["images"][path.stem] = {
@@ -80,7 +78,7 @@ def main() -> None:
             "size": path.stat().st_size,
         }
     (args.output / "bundle.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    validate(args.output, args.serial)
+    validate(args.output)
     print("Built", args.output)
 
 

@@ -1,7 +1,6 @@
 """Firebreak format-1 bundle contract; no installer dependency."""
 
 import json
-import re
 import shutil
 from pathlib import Path
 
@@ -20,19 +19,15 @@ LIMITS = {
 }
 
 
-def import_recovery(directory: Path, serial: str, output: Path) -> None:
-    require(
-        re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial) is not None, "Invalid USB serial"
-    )
+def import_recovery(directory: Path, output: Path) -> None:
     path = directory / "recovery.json"
     require(not path.is_symlink(), "Recovery manifest must not be a symlink")
     manifest = json.loads(path.read_text())
     require(
         manifest["format"] == 1
         and manifest["product"] == "cannoli"
-        and manifest["build"] == "NS6575/8349"
-        and manifest["serial"] == serial,
-        "Recovery serial or build differs",
+        and manifest["build"] == "NS6575/8349",
+        "Recovery build differs",
     )
     saved = manifest["image"]
     require(saved["name"] == "boot_b.img", "Unexpected recovery image name")
@@ -48,16 +43,15 @@ def import_recovery(directory: Path, serial: str, output: Path) -> None:
     shutil.copyfile(image, output / image.name)
 
 
-def validate(directory: Path, serial: str) -> None:
+def validate(directory: Path) -> None:
     path = directory / "bundle.json"
     require(not path.is_symlink(), "Bundle manifest must not be a symlink")
     manifest = json.loads(path.read_text())
     require(
         manifest["format"] == 1
         and manifest["product"] == "cannoli"
-        and manifest["build"] == "NS6575/8349"
-        and manifest["serial"] == serial,
-        "Bundle serial or build differs",
+        and manifest["build"] == "NS6575/8349",
+        "Bundle build differs",
     )
     require(manifest.get("adb") == "keyless", "Unexpected bundle ADB mode")
     require(set(manifest["images"]) == set(LIMITS), "Bundle image set differs")

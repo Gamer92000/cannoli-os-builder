@@ -7,9 +7,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from cannoli_os.images import ASSETS, STOCK, require, verified
+from cannoli_os.images import ASSETS, STOCK, require, sha, verified
 
+# Google's emulator daemon, which `prepare` fetches, and the one `adbd/build.sh` builds of the same AOSP
+# code without its verity and remount services: the daemon to publish (RELEASING.md, "The ADB daemon").
 ADBD_SHA = "cc0178051cbf3fa0c7df5c880abd1becf55ce9f35b60ac851aae2edd106a3c18"
+BUILT_ADBD_SHA = "8c38b2eb4a622e470804706dcdaf6a1fe3cf4e394a64826e566879b17de647e4"
 ADB_DISABLE_CALLS = 4
 POLICY_SHA = "e5fafc1fa9486950ce9ba476f5723754d260014515ced72b4560238e6c560f3a"
 UPDATE_HOSTS = (
@@ -329,6 +332,13 @@ def root_policy(
     replace(stage / "sepolicy", final.read_bytes())
 
 
+def adb_daemon(path: Path) -> bytes:
+    """The adbd to install: this tree's build, or Google's emulator daemon."""
+    data = path.read_bytes()
+    require(sha(data) in (ADBD_SHA, BUILT_ADBD_SHA), "Unknown ADB daemon: " + str(path))
+    return data
+
+
 def system(
     images: Path,
     adbd: Path,
@@ -343,7 +353,7 @@ def system(
     )
     emulation = emulator(qemu)
     verified(images / "system.img", STOCK["system.img"])
-    daemon = verified(adbd, ADBD_SHA)
+    daemon = adb_daemon(adbd)
     verified(policy, POLICY_SHA)
     with tempfile.TemporaryDirectory(prefix="firebreak-cannoli-") as temporary:
         work = Path(temporary)

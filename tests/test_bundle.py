@@ -16,7 +16,6 @@ def recovery(tmp_path):
         "format": 1,
         "product": "cannoli",
         "build": "NS6575/8349",
-        "serial": "TEST1234",
         "image": {
             "name": "boot_b.img",
             "size": len(data),
@@ -31,27 +30,27 @@ def recovery(tmp_path):
 
 def test_recovery_handoff(recovery):
     source, _, output = recovery
-    import_recovery(source, "TEST1234", output)
+    import_recovery(source, output)
     assert (output / "boot_b.img").read_bytes() == (source / "boot_b.img").read_bytes()
+
+
+@pytest.mark.parametrize("serial", ["TEST1234", "", None])
+def test_recovery_takes_no_serial(recovery, serial):
+    source, manifest, output = recovery
+    if serial is not None:
+        manifest["serial"] = serial
+    (source / "recovery.json").write_text(json.dumps(manifest))
+    import_recovery(source, output)
+    assert (output / "boot_b.img").is_file()
 
 
 @pytest.mark.parametrize(
     "change",
-    [
-        "serial",
-        "build",
-        "format",
-        "product",
-        "hash",
-        "size",
-        "name",
-        "magic",
-        "symlink",
-    ],
+    ["build", "format", "product", "hash", "size", "name", "magic", "symlink"],
 )
 def test_reject_wrong_recovery_before_bundle_write(recovery, change):
     source, manifest, output = recovery
-    if change in ("serial", "build", "format", "product"):
+    if change in ("build", "format", "product"):
         manifest[change] = "wrong"
     elif change == "hash":
         manifest["image"]["sha256"] = "0" * 64
@@ -70,5 +69,5 @@ def test_reject_wrong_recovery_before_bundle_write(recovery, change):
         (source / "boot_b.img").symlink_to(source / "original.img")
     (source / "recovery.json").write_text(json.dumps(manifest))
     with pytest.raises(ValueError):
-        import_recovery(source, "TEST1234", output)
+        import_recovery(source, output)
     assert not list(output.iterdir())

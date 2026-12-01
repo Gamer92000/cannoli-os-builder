@@ -12,8 +12,14 @@ provide recovery sources and build infrastructure under their own licenses.
 Patches to those sources retain the licensing of their respective upstreams;
 the repository-level license does not relicense downloaded sources or binaries.
 The pinned recovery manifest identifies exact upstream revisions.
-Google supplies the NDK and emulator ADB daemon; topjohnwu's Magisk supplies
-`magiskpolicy`. Amazon supplies the stock firmware and kernel through the
+Google supplies the NDK, and the emulator image whose ADB daemon local
+bundles were built with so far. The daemon Firebreak is to fetch instead is
+built by `adbd/build.sh` from the Android Open Source Project's
+`system/core/adb` at android-7.1.1_r58 with one patch, and
+`cannoli_os.adbd_prebuilt` gathers, from the notice files of every project
+linked into it, the notices the archive carries (RELEASING.md).
+topjohnwu's Magisk supplies `magiskpolicy`, which the policy tool archive
+carries under its GPL-3.0 (RELEASING.md). Amazon supplies the stock firmware and kernel through the
 FTVDB-linked download. Their original terms and notices continue to apply.
 
 The loader FIT construction follows the U-Boot/libfdt signed-region model

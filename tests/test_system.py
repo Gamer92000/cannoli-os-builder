@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING
 
 import pytest
 
+from cannoli_os import system
 from cannoli_os.system import enable_adb, keyless_adb_props, read_bundle
 
 if TYPE_CHECKING:
@@ -109,3 +111,18 @@ def test_read_bundle_refuses_what_pack_never_writes(
     bundle.write_bytes(bad)
     with pytest.raises(ValueError):
         read_bundle(bundle)
+
+
+@pytest.mark.parametrize("pin", ["ADBD_SHA", "BUILT_ADBD_SHA"])
+def test_adb_daemon_takes_this_trees_build_or_googles_emulator_daemon(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, pin: str
+) -> None:
+    path = tmp_path / "adbd"
+    path.write_bytes(b"daemon")
+    digest = hashlib.sha256(b"daemon").hexdigest()
+    for name in ("ADBD_SHA", "BUILT_ADBD_SHA"):
+        monkeypatch.setattr(system, name, digest if name == pin else "0" * 64)
+    assert system.adb_daemon(path) == b"daemon"
+    monkeypatch.setattr(system, pin, "0" * 64)
+    with pytest.raises(ValueError, match="Unknown ADB daemon"):
+        system.adb_daemon(path)
